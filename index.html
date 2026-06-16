@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TyreMarket Analytics Dashboard</title>
+    
+    <!-- CSS Libraries -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
+    
+    <!-- Local Styles -->
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <nav class="navbar">
+        <div class="navbar-container">
+            <div class="navbar-brand">
+                <i class="fas fa-chart-line"></i>
+                <span>TyreMarket Analytics</span>
+            </div>
+            <div class="navbar-controls">
+                <button class="btn-icon" id="themeToggle" title="Toggle Theme">
+                    <i class="fas fa-moon"></i>
+                </button>
+                <button class="btn-primary btn-sm" id="refreshBtn">
+                    <i class="fas fa-sync"></i> Refresh
+                </button>
+                <span class="last-updated" id="lastUpdated">Last updated: --:--</span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <div class="main-container">
+        <!-- Sidebar Filters -->
+        <aside class="sidebar">
+            <div class="filter-section">
+                <h3 class="filter-title">Filters</h3>
+                
+                <div class="filter-group">
+                    <label class="filter-label">Date Range</label>
+                    <select id="dateFilter" class="filter-select">
+                        <option value="today">Today</option>
+                        <option value="yesterday">Yesterday</option>
+                        <option value="7days" selected>Last 7 Days</option>
+                        <option value="15days">Last 15 Days</option>
+                        <option value="30days">Last 30 Days</option>
+                        <option value="month">This Month</option>
+                        <option value="custom">Custom Range</option>
+                    </select>
+                </div>
+
+                <div class="filter-group" id="customDateGroup" style="display: none;">
+                    <input type="date" id="startDate" class="filter-input" placeholder="Start Date">
+                    <input type="date" id="endDate" class="filter-input" placeholder="End Date">
+                </div>
+
+                <div class="filter-group">
+                    <label class="filter-label">Brand</label>
+                    <select id="brandFilter" class="filter-select" multiple>
+                        <option value="">All Brands</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label class="filter-label">Size</label>
+                    <input type="text" id="sizeFilter" class="filter-input" placeholder="Filter by size...">
+                </div>
+
+                <div class="filter-group">
+                    <label class="filter-label">Competitor</label>
+                    <select id="competitorFilter" class="filter-select">
+                        <option value="">All Competitors</option>
+                        <option value="amazon">Amazon</option>
+                        <option value="flipkart">Flipkart</option>
+                        <option value="tyresnmore">TyresNMore</option>
+                    </select>
+                </div>
+
+                <button class="btn-secondary btn-block" id="applyFiltersBtn">Apply Filters</button>
+                <button class="btn-text btn-block" id="resetFiltersBtn">Reset All</button>
+            </div>
+
+            <div class="filter-section" style="margin-top: 20px;">
+                <h3 class="filter-title">Quick Stats</h3>
+                <div class="quick-stat">
+                    <span class="quick-stat-label">Total Products</span>
+                    <span class="quick-stat-value" id="totalProducts">0</span>
+                </div>
+                <div class="quick-stat">
+                    <span class="quick-stat-label">Tracking Days</span>
+                    <span class="quick-stat-value" id="trackingDays">0</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="content">
+            <!-- Tab Navigation -->
+            <div class="tabs">
+                <button class="tab-btn active" data-tab="performance">
+                    <i class="fas fa-chart-bar"></i> Performance
+                </button>
+                <button class="tab-btn" data-tab="pricing">
+                    <i class="fas fa-tag"></i> Pricing Intelligence
+                </button>
+                <button class="tab-btn" data-tab="inventory">
+                    <i class="fas fa-box"></i> Inventory
+                </button>
+                <button class="tab-btn" data-tab="alerts">
+                    <i class="fas fa-bell"></i> Alerts
+                </button>
+            </div>
+
+            <!-- PERFORMANCE TAB -->
+            <div class="tab-content active" id="performance-tab">
+                
+                <!-- KPI Cards Section -->
+                <section class="kpi-section">
+                    <h2 class="section-title">Key Performance Indicators</h2>
+                    <div class="kpi-grid">
+                        <div class="kpi-card" data-kpi="stock">
+                            <div class="kpi-icon" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                                <i class="fas fa-cube"></i>
+                            </div>
+                            <div class="kpi-content">
+                                <span class="kpi-label">Total Stock</span>
+                                <span class="kpi-value" id="kpi-stock-value">0</span>
+                                <div class="kpi-meta">
+                                    <span class="kpi-change" id="kpi-stock-change">--</span>
+                                    <span class="kpi-percent" id="kpi-stock-percent">--</span>
+                                </div>
+                            </div>
+                            <canvas id="sparkline-stock" width="100" height="30"></canvas>
+                        </div>
+
+                        <div class="kpi-card" data-kpi="cart">
+                            <div class="kpi-icon" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                                <i class="fas fa-shopping-cart"></i>
+                            </div>
+                            <div class="kpi-content">
+                                <span class="kpi-label">Total Carts</span>
+                                <span class="kpi-value" id="kpi-cart-value">0</span>
+                                <div class="kpi-meta">
+                                    <span class="kpi-change" id="kpi-cart-change">--</span>
+                                    <span class="kpi-percent" id="kpi-cart-percent">--</span>
+                                </div>
+                            </div>
+                            <canvas id="sparkline-cart" width="100" height="30"></canvas>
+                        </div>
+
+                        <div class="kpi-card" data-kpi="cartvalue">
+                            <div class="kpi-icon" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+                                <i class="fas fa-money-bill"></i>
+                            </div>
+                            <div class="kpi-content">
+                                <span class="kpi-label">Cart Value</span>
+                                <span class="kpi-value" id="kpi-cartvalue-value">₹0</span>
+                                <div class="kpi-meta">
+                                    <span class="kpi-change" id="kpi-cartvalue-change">--</span>
+                                    <span class="kpi-percent" id="kpi-cartvalue-percent">--</span>
+                                </div>
+                            </div>
+                            <canvas id="sparkline-cartvalue" width="100" height="30"></canvas>
+                        </div>
+
+                        <div class="kpi-card" data-kpi="lead">
+                            <div class="kpi-icon" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);">
+                                <i class="fas fa-phone"></i>
+                            </div>
+                            <div class="kpi-content">
+                                <span class="kpi-label">Total Leads</span>
+                                <span class="kpi-value" id="kpi-lead-value">0</span>
+                                <div class="kpi-meta">
+                                    <span class="kpi-change" id="kpi-lead-change">--</span>
+                                    <span class="kpi-percent" id="kpi-lead-percent">--</span>
+                                </div>
+                            </div>
+                            <canvas id="sparkline-lead" width="100" height="30"></canvas>
+                        </div>
+
+                        <div class="kpi-card" data-kpi="order">
+                            <div class="kpi-icon" style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);">
+                                <i class="fas fa-receipt"></i>
+                            </div>
+                            <div class="kpi-content">
+                                <span class="kpi-label">Total Orders</span>
+                                <span class="kpi-value" id="kpi-order-value">0</span>
+                                <div class="kpi-meta">
+                                    <span class="kpi-change" id="kpi-order-change">--</span>
+                                    <span class="kpi-percent" id="kpi-order-percent">--</span>
+                                </div>
+                            </div>
+                            <canvas id="sparkline-order" width="100" height="30"></canvas>
+                        </div>
+
+                        <div class="kpi-card" data-kpi="ordervalue">
+                            <div class="kpi-icon" style="background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);">
+                                <i class="fas fa-crown"></i>
+                            </div>
+                            <div class="kpi-content">
+                                <span class="kpi-label">Order Value</span>
+                                <span class="kpi-value" id="kpi-ordervalue-value">₹0</span>
+                                <div class="kpi-meta">
+                                    <span class="kpi-change" id="kpi-ordervalue-change">--</span>
+                                    <span class="kpi-percent" id="kpi-ordervalue-percent">--</span>
+                                </div>
+                            </div>
+                            <canvas id="sparkline-ordervalue" width="100" height="30"></canvas>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Conversion Funnel Section -->
+                <section class="chart-section">
+                    <div class="section-header">
+                        <h2 class="section-title">Sales Funnel</h2>
+                    </div>
+                    <div class="chart-grid">
+                        <div class="chart-container">
+                            <canvas id="funnelChart"></canvas>
+                        </div>
+                        <div class="funnel-stats">
+                            <div class="funnel-stat">
+                                <span class="funnel-label">Stock → Cart</span>
+                                <span class="funnel-value" id="funnel-stock-cart">0%</span>
+                            </div>
+                            <div class="funnel-stat">
+                                <span class="funnel-label">Cart → Lead</span>
+                                <span class="funnel-value" id="funnel-cart-lead">0%</span>
+                            </div>
+                            <div class="funnel-stat">
+                                <span class="funnel-label">Lead → Order</span>
+                                <span class="funnel-value" id="funnel-lead-order">0%</span>
+                            </div>
+                            <div class="funnel-stat">
+                                <span class="funnel-label">Overall Conversion</span>
+                                <span class="funnel-value" id="funnel-overall">0%</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Trend Charts Section -->
+                <section class="chart-section">
+                    <div class="section-header">
+                        <h2 class="section-title">Daily Performance Trends</h2>
+                    </div>
+                    <div class="chart-wrapper">
+                        <div class="chart-row">
+                            <div class="chart-container">
+                                <canvas id="stockTrendChart"></canvas>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="cartTrendChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="chart-row">
+                            <div class="chart-container">
+                                <canvas id="leadTrendChart"></canvas>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="orderTrendChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="chart-row">
+                            <div class="chart-container">
+                                <canvas id="orderValueTrendChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Revenue Analytics Section -->
+                <section class="chart-section">
+                    <div class="section-header">
+                        <h2 class="section-title">Revenue Analytics</h2>
+                        <div class="revenue-metrics">
+                            <div class="metric">
+                                <span class="metric-label">Daily Avg</span>
+                                <span class="metric-value" id="revenueDaily">₹0</span>
+                            </div>
+                            <div class="metric">
+                                <span class="metric-label">Weekly Avg</span>
+                                <span class="metric-value" id="revenueWeekly">₹0</span>
+                            </div>
+                            <div class="metric">
+                                <span class="metric-label">Best Day</span>
+                                <span class="metric-value" id="revenueBestDay">--</span>
+                            </div>
+                            <div class="metric">
+                                <span class="metric-label">Growth (%)>
+                                <span class="metric-value" id="revenueGrowth">0%</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="chart-wrapper">
+                        <div class="chart-row">
+                            <div class="chart-container">
+                                <canvas id="revenueTrendChart"></canvas>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="conversionRateChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Order Analytics Section -->
+                <section class="chart-section">
+                    <div class="section-header">
+                        <h2 class="section-title">Order Analytics</h2>
+                    </div>
+                    <div class="stats-grid">
+                        <div class="stat-box">
+                            <div class="stat-icon" style="color: #667eea;">
+                                <i class="fas fa-receipt"></i>
+                            </div>
+                            <div class="stat-content">
+                                <span class="stat-label">Total Orders</span>
+                                <span class="stat-value" id="orderAnalytics-total">0</span>
+                            </div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-icon" style="color: #764ba2;">
+                                <i class="fas fa-average"></i>
+                            </div>
+                            <div class="stat-content">
+                                <span class="stat-label">Avg Orders/Day</span>
+                                <span class="stat-value" id="orderAnalytics-avgday">0</span>
+                            </div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-icon" style="color: #43e97b;">
+                                <i class="fas fa-percentage"></i>
+                            </div>
+                            <div class="stat-content">
+                                <span class="stat-label">Conversion Rate</span>
+                                <span class="stat-value" id="orderAnalytics-conversion">0%</span>
+                            </div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-icon" style="color: #f5576c;">
+                                <i class="fas fa-funnel"></i>
+                            </div>
+                            <div class="stat-content">
+                                <span class="stat-label">Lead → Order %</span>
+                                <span class="stat-value" id="orderAnalytics-leadorder">0%</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- PRICING TAB -->
+            <div class="tab-content" id="pricing-tab">
+                
+                <!-- Pricing Summary Section -->
+                <section class="chart-section">
+                    <div class="section-header">
+                        <h2 class="section-title">Pricing Intelligence Summary</h2>
+                    </div>
+                    <div class="pricing-summary">
+                        <div class="pricing-card">
+                            <div class="pricing-metric">
+                                <span class="pricing-label">Lowest Price Products</span>
+                                <span class="pricing-value" id="lowestPriceCount">0</span>
+                                <span class="pricing-percent green">
+                                    <i class="fas fa-arrow-up"></i> vs Competitors
+                                </span>
+                            </div>
+                        </div>
+                        <div class="pricing-card">
+                            <div class="pricing-metric">
+                                <span class="pricing-label">Competitive Products (±2%)</span>
+                                <span class="pricing-value" id="competitivePriceCount">0</span>
+                                <span class="pricing-percent yellow">
+                                    <i class="fas fa-equals"></i> Margin Safe
+                                </span>
+                            </div>
+                        </div>
+                        <div class="pricing-card">
+                            <div class="pricing-metric">
+                                <span class="pricing-label">Higher Priced Products</span>
+                                <span class="pricing-value" id="higherPriceCount">0</span>
+                                <span class="pricing-percent red">
+                                    <i class="fas fa-arrow-down"></i> Optimization Needed
+                                </span>
+                            </div>
+                        </div>
+                        <div class="pricing-card">
+                            <div class="pricing-metric">
+                                <span class="pricing-label">Avg Price Advantage</span>
+                                <span class="pricing-value" id="avgPriceAdvantage">0%</span>
+                                <span class="pricing-percent green">
+                                    <i class="fas fa-trophy"></i> Market Leader
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Competitive Pricing Heatmap -->
+                <section class="chart-section">
+                    <div class="section-header">
+                        <h2 class="section-title">Price Competitiveness Heatmap</h2>
+                    </div>
+                    <div class="heatmap-container">
+                        <table class="heatmap-table" id="pricingHeatmap">
+                            <thead>
+                                <tr>
+                                    <th>Brand</th>
+                                    <th>Pattern</th>
+                                    <th>Size</th>
+                                    <th>TyreMarket</th>
+                                    <th>Amazon</th>
+                                    <th>Flipkart</th>
+                                    <th>TyresNMore</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Competitor Analysis -->
+                <section class="chart-section">
+                    <div class="section-header">
+                        <h2 class="section-title">Competitor Price Analysis</h2>
+                    </div>
+                    <div class="chart-wrapper">
+                        <div class="chart-row">
+                            <div class="chart-container">
+                                <canvas id="competitorComparisonChart"></canvas>
+                            </div>
+                            <div class="competitor-stats">
+                                <div class="competitor-stat">
+                                    <span class="competitor-name">vs Amazon</span>
+                                    <span class="competitor-value" id="comp-amazon">0%</span>
+                                    <span class="competitor-label">Avg Difference</span>
+                                </div>
+                                <div class="competitor-stat">
+                                    <span class="competitor-name">vs Flipkart</span>
+                                    <span class="competitor-value" id="comp-flipkart">0%</span>
+                                    <span class="competitor-label">Avg Difference</span>
+                                </div>
+                                <div class="competitor-stat">
+                                    <span class="competitor-name">vs TyresNMore</span>
+                                    <span class="competitor-value" id="comp-tyresnmore">0%</span>
+                                    <span class="competitor-label">Avg Difference</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Margin Analysis -->
+                <section class="chart-section">
+                    <div class="section-header">
+                        <h2 class="section-title">Margin Analysis</h2>
+                    </div>
+                    <div class="margin-grid">
+                        <div class="margin-card">
+                            <h4>vs C2P (Cost)</h4>
+                            <div class="margin-chart-container">
+                                <canvas id="marginC2PChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="margin-card">
+                            <h4>vs NBP (Network Base)</h4>
+                            <div class="margin-chart-container">
+                                <canvas id="marginNBPChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="margin-card">
+                            <h4>vs RCP (Recommended)</h4>
+                            <div class="margin-chart-container">
+                                <canvas id="marginRCPChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Opportunity Finder -->
+                <section class="chart-section">
+                    <div class="section-header">
+                        <h2 class="section-title">Price Reduction Opportunities</h2>
+                    </div>
+                    <div class="opportunity-table-container">
+                        <table class="opportunity-table" id="opportunityTable">
+                            <thead>
+                                <tr>
+                                    <th>Brand</th>
+                                    <th>Pattern</th>
+                                    <th>Size</th>
+                                    <th>Current Price</th>
+                                    <th>Competitor Price</th>
+                                    <th>Gap</th>
+                                    <th>Potential Impact</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+
+            <!-- INVENTORY TAB -->
+            <div class="tab-content" id="inventory-tab">
+                
+                <!-- Inventory Health Section -->
+                <section class="chart-section">
+                    <div class="section-header">
+                        <h2 class="section-title">Inventory Health Summary</h2>
+                    </div>
+                    <div class="inventory-health">
+                        <div class="health-card fast-moving">
+                            <div class="health-icon">
+                                <i class="fas fa-rocket"></i>
+                            </div>
+                            <div class="health-info">
+                                <span class="health-label">Fast Moving</span>
+                                <span class="health-value" id="fastMoving">0</span>
+                                <span class="health-percent" id="fastMovingPct">0%</span>
+                            </div>
+                        </div>
+                        <div class="health-card slow-moving">
+                            <div class="health-icon">
+                                <i class="fas fa-snail"></i>
+                            </div>
+                            <div class="health-info">
+                                <span class="health-label">Slow Moving</span>
+                                <span class="health-value" id="slowMoving">0</span>
+                                <span class="health-percent" id="slowMovingPct">0%</span>
+                            </div>
+                        </div>
+                        <div class="health-card dead-stock">
+                            <div class="health-icon">
+                                <i class="fas fa-skull"></i>
+                            </div>
+                            <div class="health-info">
+                                <span class="health-label">Dead Stock</span>
+                                <span class="health-value" id="deadStock">0</span>
+                                <span class="health-percent" id="deadStockPct">0%</span>
+                            </div>
+                        </div>
+                        <div class="health-card low-stock">
+                            <div class="health-icon">
+                                <i class="fas fa-exclamation-triangle"></i>
+                            </div>
+                            <div class="health-info">
+                                <span class="health-label">Low Stock Alert</span>
+                                <span class="health-value" id="lowStock">0</span>
+                                <span class="health-percent" id="lowStockPct">0%</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Inventory Charts -->
+                <section class="chart-section">
+                    <div class="section-header">
+                        <h2 class="section-title">Inventory Distribution</h2>
+                    </div>
+                    <div class="chart-wrapper">
+                        <div class="chart-row">
+                            <div class="chart-container">
+                                <canvas id="stockDistributionChart"></canvas>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="brandStockChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="chart-row">
+                            <div class="chart-container">
+                                <canvas id="sizeStockChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Low Stock Alert Table -->
+                <section class="chart-section">
+                    <div class="section-header">
+                        <h2 class="section-title">Low Stock Alerts</h2>
+                    </div>
+                    <div class="alert-table-container">
+                        <table class="alert-table" id="lowStockTable">
+                            <thead>
+                                <tr>
+                                    <th>Brand</th>
+                                    <th>Pattern</th>
+                                    <th>Size</th>
+                                    <th>Current Stock</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+
+            <!-- ALERTS TAB -->
+            <div class="tab-content" id="alerts-tab">
+                <section class="chart-section">
+                    <div class="section-header">
+                        <h2 class="section-title">System Alerts & Notifications</h2>
+                    </div>
+                    <div class="alerts-container">
+                        <div id="alertsList" class="alerts-list">
+                            <div class="empty-state">
+                                <i class="fas fa-check-circle"></i>
+                                <p>No active alerts. Everything is running smoothly.</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Alert History -->
+                <section class="chart-section">
+                    <div class="section-header">
+                        <h2 class="section-title">Alert Log</h2>
+                    </div>
+                    <div class="alert-log-container">
+                        <table class="alert-log-table" id="alertLogTable">
+                            <thead>
+                                <tr>
+                                    <th>Time</th>
+                                    <th>Alert Type</th>
+                                    <th>Severity</th>
+                                    <th>Message</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Export Section -->
+            <section class="export-section">
+                <h3 class="export-title">Export Data</h3>
+                <div class="export-buttons">
+                    <button class="btn-secondary" id="exportPDF">
+                        <i class="fas fa-file-pdf"></i> Export as PDF
+                    </button>
+                    <button class="btn-secondary" id="exportExcel">
+                        <i class="fas fa-file-excel"></i> Export as Excel
+                    </button>
+                    <button class="btn-secondary" id="exportChart">
+                        <i class="fas fa-image"></i> Download Charts
+                    </button>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Loading Spinner -->
+    <div class="loader" id="loader">
+        <div class="spinner"></div>
+        <p>Loading data...</p>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <!-- JavaScript Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+
+    <!-- Local Scripts -->
+    <script src="js/utils.js"></script>
+    <script src="js/google-sheets.js"></script>
+    <script src="js/charts.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>
